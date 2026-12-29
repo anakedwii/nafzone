@@ -48,6 +48,54 @@ export interface ConversationItem {
   peer: UserDoc;
 }
 
+export interface HighlightItem {
+  id: string;
+  mediaUrl: string;
+  caption: string;
+  location: string;
+  createdAt: string;
+}
+
+export interface HighlightDoc {
+  _id: string;
+  userId: string;
+  title: string;
+  coverUrl: string;
+  items: HighlightItem[];
+  createdAt: string;
+}
+
+export interface ReelComment {
+  id: string;
+  username: string;
+  avatarUrl: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface ReelDoc {
+  _id: string;
+  authorId: string;
+  authorSnapshot: {
+    username: string;
+    displayName: string;
+    avatarUrl: string;
+    isVerified: boolean;
+  };
+  videoUrl: string;
+  posterUrl: string;
+  caption: string;
+  audioName: string;
+  location: string;
+  stats: {
+    likesCount: number;
+    commentsCount: number;
+    sharesCount: number;
+  };
+  comments: ReelComment[];
+  createdAt: string;
+}
+
 export interface EmbeddedComment {
   commentId: string;
   userId: string;

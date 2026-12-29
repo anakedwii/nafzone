@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Edit3, Info, Phone, Search, Send, Video, X } from "lucide-react";
+import { ChevronLeft, Edit3, Info, Phone, Search, Send, Video, X } from "lucide-react";
 import type { ConversationItem, MessageDoc, UserDoc } from "@/types/nafzone";
 
 function formatShortTime(iso: string) {
@@ -22,6 +22,7 @@ export function MessagesView({
 }) {
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [selectedPeerId, setSelectedPeerId] = useState<string>(initialPeerId || "");
+  const [mobileShowThread, setMobileShowThread] = useState<boolean>(Boolean(initialPeerId));
   const [thread, setThread] = useState<MessageDoc[]>([]);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
@@ -98,9 +99,13 @@ export function MessagesView({
   );
 
   return (
-    <div className="grid h-[calc(100vh-110px)] min-h-[540px] grid-cols-1 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xs lg:grid-cols-[310px_1fr]">
-      {/* Left Pane: Inbox List (Figma E02) */}
-      <div className="flex flex-col border-r border-[var(--border-subtle)]">
+    <div className="grid h-[calc(100dvh-140px)] min-h-[500px] grid-cols-1 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xs lg:h-[calc(100vh-110px)] lg:grid-cols-[310px_1fr]">
+      {/* Left Pane: Inbox List (Figma E02 — hidden on mobile when chat is open) */}
+      <div
+        className={`${
+          mobileShowThread ? "hidden lg:flex" : "flex"
+        } flex-col border-r border-[var(--border-subtle)]`}
+      >
         <div className="flex items-center justify-between px-4 pt-4 pb-2">
           <div>
             <h1 className="text-lg font-extrabold text-[var(--text-primary)]">Pesan</h1>
@@ -181,6 +186,7 @@ export function MessagesView({
                 key={c.peerId}
                 onClick={() => {
                   setSelectedPeerId(c.peerId);
+                  setMobileShowThread(true);
                   loadMessages(c.peerId);
                 }}
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${
@@ -220,15 +226,23 @@ export function MessagesView({
         </div>
       </div>
 
-      {/* Right Pane: Active Chat Thread */}
-      <div className="flex flex-col">
+      {/* Right Pane: Active Chat Thread (hidden on mobile when viewing inbox) */}
+      <div className={`${mobileShowThread ? "flex" : "hidden lg:flex"} flex-col`}>
         {selectedPeer ? (
           <>
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
-              <button
-                onClick={() => onSelectProfile(selectedPeer._id)}
-                className="flex items-center gap-3 text-left"
-              >
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3.5 sm:px-5">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setMobileShowThread(false)}
+                  className="rounded-lg p-1.5 text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] lg:hidden"
+                  aria-label="Kembali ke inbox"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  onClick={() => onSelectProfile(selectedPeer._id)}
+                  className="flex items-center gap-3 text-left"
+                >
                 <img
                   src={selectedPeer.avatarUrl}
                   alt={selectedPeer.username}
@@ -242,7 +256,8 @@ export function MessagesView({
                     Aktif sekarang · @{selectedPeer.username}
                   </p>
                 </div>
-              </button>
+                </button>
+              </div>
               <div className="flex items-center gap-3 text-[var(--accent-link)]">
                 <Phone className="h-4 w-4 cursor-pointer opacity-80 hover:opacity-100" />
                 <Video className="h-4 w-4 cursor-pointer opacity-80 hover:opacity-100" />
@@ -336,6 +351,7 @@ export function MessagesView({
                     key={u._id}
                     onClick={() => {
                       setSelectedPeerId(u._id);
+                      setMobileShowThread(true);
                       setNewChatOpen(false);
                       loadMessages(u._id);
                     }}

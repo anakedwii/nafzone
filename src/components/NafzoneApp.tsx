@@ -78,8 +78,9 @@ export default function NafzoneApp() {
   const [registerOpen, setRegisterOpen] = useState(false);
   const [showUserSwitcher, setShowUserSwitcher] = useState(false);
 
-  // Story modal state
-  const [storyViewerIdx, setStoryViewerIdx] = useState<number | null>(null);
+  // Story modal state (strictly separated per user!)
+  const [viewingStories, setViewingStories] = useState<StoryDoc[]>([]);
+  const [viewingIsOwnStory, setViewingIsOwnStory] = useState(false);
   const [createStoryOpen, setCreateStoryOpen] = useState(false);
 
   // Comment modal state
@@ -307,6 +308,41 @@ export default function NafzoneApp() {
     [users, activeUser, followingIds]
   );
 
+  // Pisahkan Story sendiri vs Story pengguna lain (dikelompokkan per author agar tidak tercampur)
+  const myStories = useMemo(
+    () =>
+      stories.filter(
+        (s) => activeUser && String(s.authorId) === String(activeUser._id)
+      ),
+    [stories, activeUser]
+  );
+
+  const otherStoryGroups = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        authorId: string;
+        authorSnapshot: StoryDoc["authorSnapshot"];
+        stories: StoryDoc[];
+      }
+    >();
+    for (const s of stories) {
+      if (activeUser && String(s.authorId) === String(activeUser._id)) continue;
+      const key = String(s.authorId);
+      const existing = map.get(key);
+      if (existing) {
+        existing.stories.push(s);
+      } else {
+        map.set(key, {
+          authorId: key,
+          authorSnapshot: s.authorSnapshot,
+          stories: [s],
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [stories, activeUser]);
+
   const showRightSidebar = tab === "beranda" || tab === "jelajahi" || tab === "notifikasi";
 
   const renderPostCard = (post: PostDoc) => {
@@ -516,10 +552,65 @@ export default function NafzoneApp() {
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {toast && (
-        <div className="fixed right-5 bottom-5 z-50 rounded-xl bg-[var(--text-primary)] px-4 py-3 text-xs font-semibold text-[var(--bg-surface)] shadow-xl">
+        <div className="fixed right-4 bottom-20 z-50 rounded-xl bg-[var(--text-primary)] px-4 py-3 text-xs font-semibold text-[var(--bg-surface)] shadow-xl md:bottom-5">
           {toast}
         </div>
       )}
+
+      {/* Mobile Sticky Top Header (Instagram-style responsive header) */}
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-4 py-3 backdrop-blur-md md:hidden">
+        <button onClick={() => setTab("beranda")} className="flex items-center gap-2">
+          <NafzoneLogo className="h-6 w-6 text-[var(--text-primary)]" />
+          <span className="text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
+            nafzone
+          </span>
+        </button>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => setCreateOpen(true)}
+            className="rounded-xl p-2 text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+            aria-label="Buat unggahan"
+          >
+            <PlusSquare className="h-5 w-5" />
+          </button>
+          <button
+            onClick={() => setTab("notifikasi")}
+            className="relative rounded-xl p-2 text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+            aria-label="Notifikasi"
+          >
+            <Bell className="h-5 w-5" />
+            {unreadNotifCount > 0 && (
+              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--accent-primary)]" />
+            )}
+          </button>
+          <button
+            onClick={() => setTab("lab")}
+            className={`rounded-xl p-2 ${
+              tab === "lab"
+                ? "bg-[var(--bg-selected)] text-[var(--accent-link)]"
+                : "text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+            }`}
+            aria-label="Lab NoSQL"
+          >
+            <Database className="h-5 w-5" />
+          </button>
+          <button
+            onClick={() => setDarkMode((d) => !d)}
+            className="rounded-xl p-2 text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+            aria-label="Ganti tema"
+          >
+            {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+          </button>
+          <button
+            onClick={handleLogout}
+            className="rounded-xl p-2 text-red-500 hover:bg-red-500/10"
+            aria-label="Keluar"
+          >
+            <LogOut className="h-5 w-5" />
+          </button>
+        </div>
+      </header>
 
       <div className="mx-auto flex max-w-[1440px]">
         {/* Left Navigation Sidebar matching Figma */}
@@ -667,7 +758,7 @@ export default function NafzoneApp() {
                 </button>
               </div>
 
-              {/* Interactive Story Bar (B04 / B05) */}
+              {/* Interactive Story Bar (Strictly separated: Story kamu vs Other users) */}
               <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
                 <div className="mb-3 flex items-center justify-between">
                   <p className="text-xs font-bold text-[var(--text-primary)]">Story</p>
@@ -679,40 +770,64 @@ export default function NafzoneApp() {
                   </button>
                 </div>
                 <div className="flex gap-4 overflow-x-auto pb-1">
-                  <button
-                    onClick={() => setCreateStoryOpen(true)}
-                    className="flex shrink-0 flex-col items-center gap-1.5"
-                  >
-                    <div className="relative rounded-full border-2 border-dashed border-[var(--accent-primary)] p-[2.5px]">
-                      <img
-                        src={activeUser?.avatarUrl || ""}
-                        alt="Story kamu"
-                        className="h-14 w-14 rounded-full bg-[var(--bg-elevated)]"
-                      />
-                      <span className="absolute right-0 bottom-0 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent-primary)] text-white">
-                        <Plus className="h-3 w-3" />
-                      </span>
-                    </div>
+                  {/* Story Kamu */}
+                  <div className="relative flex shrink-0 flex-col items-center gap-1.5">
+                    <button
+                      onClick={() => {
+                        if (myStories.length > 0) {
+                          setViewingStories(myStories);
+                          setViewingIsOwnStory(true);
+                        } else {
+                          setCreateStoryOpen(true);
+                        }
+                      }}
+                      className="relative"
+                    >
+                      <div
+                        className={`rounded-full p-[2.5px] transition hover:scale-105 ${
+                          myStories.length > 0
+                            ? "bg-gradient-to-tr from-[var(--accent-primary)] to-emerald-300"
+                            : "border-2 border-dashed border-[var(--accent-primary)]"
+                        }`}
+                      >
+                        <img
+                          src={activeUser?.avatarUrl || ""}
+                          alt="Story kamu"
+                          className="h-14 w-14 rounded-full border-2 border-[var(--bg-surface)] bg-[var(--bg-elevated)] object-cover"
+                        />
+                      </div>
+                    </button>
+                    <button
+                      onClick={() => setCreateStoryOpen(true)}
+                      title="Tambah Story baru"
+                      className="absolute top-10 right-0 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[var(--bg-surface)] bg-[var(--accent-primary)] text-white"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </button>
                     <span className="max-w-[64px] truncate text-[11px] font-medium text-[var(--text-secondary)]">
                       Story kamu
                     </span>
-                  </button>
+                  </div>
 
-                  {stories.slice(0, 8).map((st, idx) => (
+                  {/* Story Pengguna Lain (dikelompokkan per pengguna) */}
+                  {otherStoryGroups.slice(0, 10).map((group) => (
                     <button
-                      key={st._id}
-                      onClick={() => setStoryViewerIdx(idx)}
+                      key={group.authorId}
+                      onClick={() => {
+                        setViewingStories(group.stories);
+                        setViewingIsOwnStory(false);
+                      }}
                       className="flex shrink-0 flex-col items-center gap-1.5"
                     >
                       <div className="rounded-full bg-gradient-to-tr from-[var(--accent-primary)] to-emerald-300 p-[2.5px] transition hover:scale-105">
                         <img
-                          src={st.authorSnapshot.avatarUrl}
-                          alt={st.authorSnapshot.username}
-                          className="h-14 w-14 rounded-full border-2 border-[var(--bg-surface)] bg-[var(--bg-elevated)]"
+                          src={group.authorSnapshot.avatarUrl}
+                          alt={group.authorSnapshot.username}
+                          className="h-14 w-14 rounded-full border-2 border-[var(--bg-surface)] bg-[var(--bg-elevated)] object-cover"
                         />
                       </div>
                       <span className="max-w-[64px] truncate text-[11px] font-medium text-[var(--text-secondary)]">
-                        {st.authorSnapshot.username}
+                        {group.authorSnapshot.username}
                       </span>
                     </button>
                   ))}
@@ -786,13 +901,12 @@ export default function NafzoneApp() {
             </div>
           ) : tab === "reels" ? (
             <ReelsView
-              posts={explorePosts}
-              savedIds={savedIds}
-              onLike={(id) => handleLikeOrShare(id, "like")}
-              onShare={(id) => handleLikeOrShare(id, "share")}
-              onBookmark={handleBookmark}
-              onOpenComments={openFullComments}
+              activeUser={activeUser}
+              users={users}
+              followingIds={followingIds}
+              onToggleFollow={handleToggleFollow}
               onSelectProfile={openProfile}
+              onNotify={notify}
             />
           ) : tab === "pesan" ? (
             <MessagesView
@@ -1103,16 +1217,21 @@ export default function NafzoneApp() {
       />
 
       <StoryModal
-        stories={stories}
-        initialIndex={storyViewerIdx}
+        viewingStories={viewingStories}
+        isOwnStory={viewingIsOwnStory}
         createMode={createStoryOpen}
         activeUser={activeUser}
         onClose={() => {
-          setStoryViewerIdx(null);
+          setViewingStories([]);
+          setViewingIsOwnStory(false);
           setCreateStoryOpen(false);
         }}
-        onCreated={() => {
-          notify("Story baru berhasil dibagikan (TTL 24 jam)!");
+        onOpenCreate={() => {
+          setViewingStories([]);
+          setCreateStoryOpen(true);
+        }}
+        onChanged={() => {
+          notify("Story diperbarui!");
           loadAll(activeUser?._id);
         }}
       />

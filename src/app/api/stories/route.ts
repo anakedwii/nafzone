@@ -114,3 +114,20 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const id = request.nextUrl.searchParams.get("id");
+    if (!id || !ObjectId.isValid(id)) {
+      return NextResponse.json({ error: "ID story tidak valid" }, { status: 400 });
+    }
+    const db = await getDb();
+    await db.collection("stories").deleteOne({ _id: new ObjectId(id) });
+    return NextResponse.json({ deleted: true });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Gagal menghapus story" },
+      { status: 500 }
+    );
+  }
+}

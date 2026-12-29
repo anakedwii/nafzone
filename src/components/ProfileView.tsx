@@ -5,16 +5,21 @@ import {
   Bookmark,
   Camera,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Film,
   Globe,
   Grid,
   MapPin,
   MessageSquare,
   Pencil,
+  Plus,
   Tag,
+  Trash2,
+  UploadCloud,
   X,
 } from "lucide-react";
-import type { PostDoc, UserDoc } from "@/types/nafzone";
+import type { HighlightDoc, PostDoc, UserDoc } from "@/types/nafzone";
 
 export function ProfileView({
   profileUserId,
@@ -40,6 +45,15 @@ export function ProfileView({
   const [savedPosts, setSavedPosts] = useState<PostDoc[]>([]);
   const [followers, setFollowers] = useState<UserDoc[]>([]);
   const [following, setFollowing] = useState<UserDoc[]>([]);
+  const [highlights, setHighlights] = useState<HighlightDoc[]>([]);
+  const [viewingHighlight, setViewingHighlight] = useState<HighlightDoc | null>(null);
+  const [hlSlideIdx, setHlSlideIdx] = useState(0);
+  const [createHlOpen, setCreateHlOpen] = useState(false);
+  const [hlTitle, setHlTitle] = useState("");
+  const [hlCaption, setHlCaption] = useState("");
+  const [hlMediaUrl, setHlMediaUrl] = useState("");
+  const [hlFile, setHlFile] = useState<File | null>(null);
+  const [hlSaving, setHlSaving] = useState(false);
   const [subTab, setSubTab] = useState<"unggahan" | "reels" | "tersimpan" | "ditandai">("unggahan");
   const [listModal, setListModal] = useState<"followers" | "following" | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -57,14 +71,19 @@ export function ProfileView({
 
   const loadProfile = useCallback(async () => {
     if (!profileUserId) return;
-    const res = await fetch(`/api/users/${profileUserId}`);
+    const [res, hlRes] = await Promise.all([
+      fetch(`/api/users/${profileUserId}`),
+      fetch(`/api/highlights?userId=${profileUserId}`),
+    ]);
     if (!res.ok) return;
     const data = await res.json();
+    const hlData = hlRes.ok ? await hlRes.json() : { highlights: [] };
     setUser(data.user);
     setPosts(data.posts || []);
     setSavedPosts(data.savedPosts || []);
     setFollowers(data.followers || []);
     setFollowing(data.following || []);
+    setHighlights(hlData.highlights || []);
     setEditUsername(data.user.username || "");
     setEditName(data.user.displayName || "");
     setEditBio(data.user.bio || "");
@@ -74,6 +93,41 @@ export function ProfileView({
     setAvatarFile(null);
     setAvatarPreview(data.user.avatarUrl || "");
   }, [profileUserId]);
+
+  const handleCreateHighlight = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !hlTitle.trim()) return;
+    setHlSaving(true);
+    try {
+      const fd = new FormData();
+      fd.append("userId", user._id);
+      fd.append("title", hlTitle.trim());
+      fd.append("caption", hlCaption.trim() || hlTitle.trim());
+      fd.append("location", user.location || "Nusantara");
+      if (hlMediaUrl.trim()) fd.append("mediaUrl", hlMediaUrl.trim());
+      if (hlFile) fd.append("file", hlFile);
+
+      const res = await fetch("/api/highlights", { method: "POST", body: fd });
+      if (res.ok) {
+        setCreateHlOpen(false);
+        setHlTitle("");
+        setHlCaption("");
+        setHlMediaUrl("");
+        setHlFile(null);
+        await loadProfile();
+      }
+    } finally {
+      setHlSaving(false);
+    }
+  };
+
+  const handleDeleteHighlight = async (hlId: string) => {
+    const res = await fetch(`/api/highlights?id=${hlId}`, { method: "DELETE" });
+    if (res.ok) {
+      setViewingHighlight(null);
+      await loadProfile();
+    }
+  };
 
   useEffect(() => {
     loadProfile();
@@ -240,22 +294,39 @@ export function ProfileView({
         </div>
       </div>
 
-      {/* Highlights Row matching Figma */}
+      {/* Interactive Story Highlights Row (Instagram-style) */}
       <div className="mt-6 flex gap-4 overflow-x-auto border-b border-[var(--border-subtle)] pb-5">
-        {[
-          { title: "Kota Lama", img: "https://images.unsplash.com/photo-1513407030348-c983a97b98d8?w=200&q=70" },
-          { title: "Kopi pagi", img: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=200&q=70" },
-          { title: "Nusantara", img: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=200&q=70" },
-          { title: "Pesisir", img: "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?w=200&q=70" },
-        ].map((h) => (
-          <div key={h.title} className="flex shrink-0 flex-col items-center gap-1.5">
-            <div className="rounded-full border-2 border-[var(--accent-primary)] p-0.5">
-              <img src={h.img} alt={h.title} className="h-14 w-14 rounded-full object-cover" />
+        {isOwn && (
+          <button
+            onClick={() => setCreateHlOpen(true)}
+            className="flex shrink-0 flex-col items-center gap-1.5"
+          >
+            <div className="flex h-[60px] w-[60px] items-center justify-center rounded-full border-2 border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]">
+              <Plus className="h-6 w-6" />
             </div>
-            <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+            <span className="text-[11px] font-medium text-[var(--text-secondary)]">Baru</span>
+          </button>
+        )}
+        {highlights.map((h) => (
+          <button
+            key={h._id}
+            onClick={() => {
+              setViewingHighlight(h);
+              setHlSlideIdx(0);
+            }}
+            className="flex shrink-0 flex-col items-center gap-1.5"
+          >
+            <div className="rounded-full border-2 border-[var(--accent-primary)] p-0.5 transition hover:scale-105">
+              <img
+                src={h.coverUrl}
+                alt={h.title}
+                className="h-14 w-14 rounded-full object-cover"
+              />
+            </div>
+            <span className="max-w-[68px] truncate text-[11px] font-medium text-[var(--text-secondary)]">
               {h.title}
             </span>
-          </div>
+          </button>
         ))}
       </div>
 
@@ -313,6 +384,170 @@ export function ProfileView({
               </div>
             </button>
           ))}
+        </div>
+      )}
+
+      {/* Highlight Viewer Modal */}
+      {viewingHighlight && viewingHighlight.items.length > 0 && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 sm:p-4">
+          <div className="relative h-[100dvh] w-full overflow-hidden bg-black sm:h-[84vh] sm:max-h-[740px] sm:w-auto sm:aspect-[9/16] sm:rounded-3xl">
+            <img
+              src={(viewingHighlight.items[hlSlideIdx] || viewingHighlight.items[0]).mediaUrl}
+              alt={viewingHighlight.title}
+              className="h-full w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/55" />
+
+            <div className="absolute inset-x-3 top-3 z-20 flex gap-1.5">
+              {viewingHighlight.items.map((it, i) => (
+                <div key={it.id} className="h-1 flex-1 overflow-hidden rounded-full bg-white/30">
+                  <div className={`h-full bg-teal-400 ${i <= hlSlideIdx ? "w-full" : "w-0"}`} />
+                </div>
+              ))}
+            </div>
+
+            <div className="absolute inset-x-4 top-7 z-20 flex items-center justify-between text-white">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src={viewingHighlight.coverUrl}
+                  alt={viewingHighlight.title}
+                  className="h-9 w-9 rounded-full border-2 border-teal-400 object-cover"
+                />
+                <div>
+                  <p className="text-xs font-bold">{viewingHighlight.title}</p>
+                  <p className="text-[10px] text-white/80">
+                    @{user.username} · {(viewingHighlight.items[hlSlideIdx] || viewingHighlight.items[0]).location}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {isOwn && (
+                  <button
+                    onClick={() => handleDeleteHighlight(viewingHighlight._id)}
+                    className="rounded-full bg-red-500/75 p-1.5 hover:bg-red-500"
+                    title="Hapus sorotan"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+                <button
+                  onClick={() => setViewingHighlight(null)}
+                  className="rounded-full bg-black/45 p-1.5 hover:bg-black/75"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {hlSlideIdx > 0 && (
+              <button
+                onClick={() => setHlSlideIdx((i) => Math.max(0, i - 1))}
+                className="absolute top-1/2 left-2.5 z-20 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            )}
+            {hlSlideIdx < viewingHighlight.items.length - 1 && (
+              <button
+                onClick={() =>
+                  setHlSlideIdx((i) => Math.min(viewingHighlight.items.length - 1, i + 1))
+                }
+                className="absolute top-1/2 right-2.5 z-20 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            )}
+
+            <div className="absolute inset-x-4 bottom-6 z-20 rounded-2xl bg-black/50 p-3.5 text-white backdrop-blur-xs">
+              <p className="text-xs leading-relaxed">
+                {(viewingHighlight.items[hlSlideIdx] || viewingHighlight.items[0]).caption}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Highlight Modal */}
+      {createHlOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-bold tracking-widest text-[var(--accent-primary)] uppercase">
+                  Sorotan Profil
+                </p>
+                <h3 className="text-lg font-extrabold text-[var(--text-primary)]">
+                  Buat Sorotan Baru
+                </h3>
+              </div>
+              <button onClick={() => setCreateHlOpen(false)}>
+                <X className="h-5 w-5 text-[var(--text-muted)]" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateHighlight} className="space-y-3.5">
+              <input
+                type="text"
+                required
+                maxLength={20}
+                value={hlTitle}
+                onChange={(e) => setHlTitle(e.target.value)}
+                placeholder="Nama sorotan (contoh: Liburan Bali)"
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none"
+              />
+              <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-center hover:border-[var(--accent-primary)]">
+                <UploadCloud className="mb-1 h-6 w-6 text-[var(--accent-primary)]" />
+                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                  {hlFile ? hlFile.name : "Unggah foto sorotan (Railway Bucket)"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setHlFile(e.target.files?.[0] || null)}
+                  className="hidden"
+                />
+              </label>
+
+              {posts.length > 0 && (
+                <div>
+                  <p className="mb-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                    Atau pilih dari unggahanmu:
+                  </p>
+                  <div className="flex gap-2 overflow-x-auto pb-1">
+                    {posts.slice(0, 6).map((p) => (
+                      <button
+                        type="button"
+                        key={p._id}
+                        onClick={() => setHlMediaUrl(p.mediaUrl)}
+                        className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 ${
+                          hlMediaUrl === p.mediaUrl
+                            ? "border-[var(--accent-primary)]"
+                            : "border-transparent"
+                        }`}
+                      >
+                        <img src={p.mediaUrl} alt="" className="h-full w-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <input
+                type="text"
+                value={hlCaption}
+                onChange={(e) => setHlCaption(e.target.value)}
+                placeholder="Cerita / keterangan sorotan (opsional)"
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none"
+              />
+
+              <button
+                type="submit"
+                disabled={hlSaving || !hlTitle.trim()}
+                className="w-full rounded-xl bg-[var(--accent-primary)] py-2.5 text-sm font-bold text-white disabled:opacity-60"
+              >
+                {hlSaving ? "Menyimpan..." : "Simpan Sorotan"}
+              </button>
+            </form>
+          </div>
         </div>
       )}
 
