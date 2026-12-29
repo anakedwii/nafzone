@@ -1,0 +1,30 @@
+{
+  "indexes": [
+    {
+      "v": 2,
+      "key": {
+        "_id": 1
+      },
+      "name": "_id_"
+    },
+    {
+      "v": 2,
+      "key": {
+        "createdAt": 1
+      },
+      "name": "idx_notifications_ttl_30d",
+      "expireAfterSeconds": 2592000
+    },
+    {
+      "v": 2,
+      "key": {
+        "recipientId": 1,
+        "createdAt": -1
+      },
+      "name": "idx_notifications_recipient_created"
+    }
+  ],
+  "uuid": null,
+  "collectionName": "notifications",
+  "type": "collection"
+}

@@ -1,0 +1,29 @@
+{
+  "indexes": [
+    {
+      "v": 2,
+      "key": {
+        "_id": 1
+      },
+      "name": "_id_"
+    },
+    {
+      "v": 2,
+      "key": {
+        "postId": 1,
+        "createdAt": -1
+      },
+      "name": "idx_comments_post_created"
+    },
+    {
+      "v": 2,
+      "key": {
+        "userId": 1
+      },
+      "name": "idx_comments_user"
+    }
+  ],
+  "uuid": null,
+  "collectionName": "comments",
+  "type": "collection"
+}

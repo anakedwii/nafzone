@@ -1,0 +1,45 @@
+{
+  "indexes": [
+    {
+      "v": 2,
+      "key": {
+        "_id": 1
+      },
+      "name": "_id_"
+    },
+    {
+      "v": 2,
+      "key": {
+        "hashtags": 1,
+        "createdAt": -1
+      },
+      "name": "idx_posts_hashtags_created"
+    },
+    {
+      "v": 2,
+      "key": {
+        "location.geo": "2dsphere"
+      },
+      "name": "idx_posts_location_2dsphere",
+      "2dsphereIndexVersion": 4
+    },
+    {
+      "v": 2,
+      "key": {
+        "authorId": 1,
+        "createdAt": -1
+      },
+      "name": "idx_posts_author_created"
+    },
+    {
+      "v": 2,
+      "key": {
+        "createdAt": -1
+      },
+      "name": "idx_posts_created_desc"
+    }
+  ],
+  "uuid": null,
+  "collectionName": "posts",
+  "type": "collection"
+}

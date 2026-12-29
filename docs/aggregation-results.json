@@ -1,0 +1,234 @@
+{
+  "trendingHashtags": [
+    {
+      "postCount": 9,
+      "totalLikes": 2001,
+      "totalComments": 35,
+      "totalShares": 205,
+      "hashtag": "#nusantara",
+      "trendScore": 2776
+    },
+    {
+      "postCount": 6,
+      "totalLikes": 1716,
+      "totalComments": 22,
+      "totalShares": 193,
+      "hashtag": "#kreatiflokal",
+      "trendScore": 2399
+    },
+    {
+      "postCount": 6,
+      "totalLikes": 1383,
+      "totalComments": 23,
+      "totalShares": 206,
+      "hashtag": "#kopinusantara",
+      "trendScore": 2107
+    },
+    {
+      "postCount": 6,
+      "totalLikes": 1419,
+      "totalComments": 25,
+      "totalShares": 180,
+      "hashtag": "#fotografi",
+      "trendScore": 2069
+    },
+    {
+      "postCount": 6,
+      "totalLikes": 1308,
+      "totalComments": 25,
+      "totalShares": 141,
+      "hashtag": "#bali",
+      "trendScore": 1841
+    }
+  ],
+  "homeFeed": [
+    {
+      "createdAt": "2026-12-29T05:57:01.918Z",
+      "author": "nadia.rupa",
+      "location": "Danau Beratan, Bali",
+      "likes": 45,
+      "comments": 5,
+      "embeddedRecentCount": 3
+    },
+    {
+      "createdAt": "2026-12-29T05:06:01.918Z",
+      "author": "raka.dapur",
+      "location": "Denpasar, Bali",
+      "likes": 82,
+      "comments": 4,
+      "embeddedRecentCount": 3
+    },
+    {
+      "createdAt": "2026-12-29T04:15:01.918Z",
+      "author": "maya.senja",
+      "location": "Jalan Braga, Bandung",
+      "likes": 119,
+      "comments": 4,
+      "embeddedRecentCount": 3
+    },
+    {
+      "createdAt": "2026-12-29T03:24:01.918Z",
+      "author": "ardi.visual",
+      "location": "Malioboro, Yogyakarta",
+      "likes": 156,
+      "comments": 4,
+      "embeddedRecentCount": 3
+    },
+    {
+      "createdAt": "2026-12-29T02:33:01.918Z",
+      "author": "laras.rantau",
+      "location": "Kota Tua, Jakarta",
+      "likes": 193,
+      "comments": 4,
+      "embeddedRecentCount": 3
+    },
+    {
+      "createdAt": "2026-12-29T01:42:01.918Z",
+      "author": "bima.seduh",
+      "location": "Gunung Bromo, Malang",
+      "likes": 230,
+      "comments": 4,
+      "embeddedRecentCount": 3
+    },
+    {
+      "createdAt": "2026-12-29T00:51:01.918Z",
+      "author": "dimas.film",
+      "location": "Pantai Losari, Makassar",
+      "likes": 267,
+      "comments": 4,
+      "embeddedRecentCount": 3
+    },
+    {
+      "createdAt": "2026-12-29T00:00:01.918Z",
+      "author": "sinta.tenun",
+      "location": "Tunjungan, Surabaya",
+      "likes": 304,
+      "comments": 4,
+      "embeddedRecentCount": 3
+    },
+    {
+      "createdAt": "2026-12-28T23:09:01.918Z",
+      "author": "nadia.rupa",
+      "location": "Mandalika, Lombok",
+      "likes": 341,
+      "comments": 4,
+      "embeddedRecentCount": 3
+    },
+    {
+      "createdAt": "2026-12-28T22:18:01.918Z",
+      "author": "raka.dapur",
+      "location": "Kota Lama, Semarang",
+      "likes": 378,
+      "comments": 4,
+      "embeddedRecentCount": 3
+    }
+  ],
+  "topCreators": [
+    {
+      "totalPosts": 4,
+      "totalLikes": 998,
+      "totalComments": 15,
+      "totalShares": 133,
+      "engagementPoints": 1708,
+      "username": "nadia.rupa",
+      "displayName": "Nadia Kusuma"
+    },
+    {
+      "totalPosts": 4,
+      "totalLikes": 1034,
+      "totalComments": 15,
+      "totalShares": 107,
+      "engagementPoints": 1614,
+      "username": "raka.dapur",
+      "displayName": "Raka Pratama"
+    },
+    {
+      "totalPosts": 3,
+      "totalLikes": 1027,
+      "totalComments": 10,
+      "totalShares": 90,
+      "engagementPoints": 1507,
+      "username": "dimas.film",
+      "displayName": "Dimas Mahendra"
+    },
+    {
+      "totalPosts": 3,
+      "totalLikes": 841,
+      "totalComments": 11,
+      "totalShares": 116,
+      "engagementPoints": 1454,
+      "username": "laras.rantau",
+      "displayName": "Larasati Dewi"
+    },
+    {
+      "totalPosts": 3,
+      "totalLikes": 842,
+      "totalComments": 10,
+      "totalShares": 90,
+      "engagementPoints": 1322,
+      "username": "ardi.visual",
+      "displayName": "Ardiansyah Putra"
+    }
+  ],
+  "mostPosts": {
+    "byCreator": [
+      {
+        "postCount": 4,
+        "totalLikes": 1034,
+        "username": "raka.dapur",
+        "displayName": "Raka Pratama"
+      },
+      {
+        "postCount": 4,
+        "totalLikes": 998,
+        "username": "nadia.rupa",
+        "displayName": "Nadia Kusuma"
+      },
+      {
+        "postCount": 3,
+        "totalLikes": 1027,
+        "username": "dimas.film",
+        "displayName": "Dimas Mahendra"
+      },
+      {
+        "postCount": 3,
+        "totalLikes": 918,
+        "username": "intan.keramik",
+        "displayName": "Intan Permata"
+      },
+      {
+        "postCount": 3,
+        "totalLikes": 842,
+        "username": "ardi.visual",
+        "displayName": "Ardiansyah Putra"
+      }
+    ],
+    "byCity": [
+      {
+        "postCount": 12,
+        "totalLikes": 3222,
+        "city": "Bali"
+      },
+      {
+        "postCount": 6,
+        "totalLikes": 1650,
+        "city": "Malang"
+      },
+      {
+        "postCount": 6,
+        "totalLikes": 1464,
+        "city": "Bandung"
+      },
+      {
+        "postCount": 6,
+        "totalLikes": 1428,
+        "city": "Jakarta"
+      },
+      {
+        "postCount": 6,
+        "totalLikes": 1206,
+        "city": "Yogyakarta"
+      }
+    ]
+  }
+}

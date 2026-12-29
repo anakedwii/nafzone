@@ -1,0 +1,41 @@
+{
+  "testedAt": "2026-12-29T06:48:04.582Z",
+  "follower": "tari.studio",
+  "followingCount": 14,
+  "totalPostsInCollection": 56,
+  "beforeIndex": {
+    "nReturned": 10,
+    "executionTimeMillis": 1,
+    "totalKeysExamined": 0,
+    "totalDocsExamined": 56,
+    "stages": [
+      "SORT",
+      "COLLSCAN"
+    ]
+  },
+  "afterIndex": {
+    "nReturned": 10,
+    "executionTimeMillis": 1,
+    "totalKeysExamined": 23,
+    "totalDocsExamined": 10,
+    "stages": [
+      "LIMIT",
+      "FETCH",
+      "SORT_MERGE",
+      "IXSCAN",
+      "IXSCAN",
+      "IXSCAN",
+      "IXSCAN",
+      "IXSCAN",
+      "IXSCAN",
+      "IXSCAN",
+      "IXSCAN",
+      "IXSCAN",
+      "IXSCAN",
+      "IXSCAN",
+      "IXSCAN",
+      "IXSCAN",
+      "IXSCAN"
+    ]
+  }
+}
