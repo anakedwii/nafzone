@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
     const activeUserId = request.nextUrl.searchParams.get("activeUserId");
     const users = await db
       .collection("users")
-      .find({})
+      .find({}, { projection: { passwordHash: 0 } })
       .sort({ createdAt: 1 })
       .toArray();
 

@@ -11,6 +11,7 @@ import {
   Film,
   Heart,
   Home,
+  LogOut,
   MapPin,
   MessageCircle,
   Moon,
@@ -21,10 +22,10 @@ import {
   Sparkles,
   Sun,
   User as UserIcon,
-  UserPlus,
   X,
 } from "lucide-react";
 import { NafzoneLogo } from "./NafzoneLogo";
+import { AuthScreen } from "./AuthScreen";
 import { CreatePostModal } from "./CreatePostModal";
 import { LabNoSQLView } from "./LabNoSQLView";
 import { MessagesView } from "./MessagesView";
@@ -56,6 +57,8 @@ function timeAgo(iso: string): string {
 export default function NafzoneApp() {
   const [tab, setTab] = useState<NavTab>("beranda");
   const [darkMode, setDarkMode] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [sessionUser, setSessionUser] = useState<UserDoc | null>(null);
   const [users, setUsers] = useState<UserDoc[]>([]);
   const [activeUserId, setActiveUserId] = useState<string>("");
   const [viewingProfileId, setViewingProfileId] = useState<string>("");
@@ -86,8 +89,8 @@ export default function NafzoneApp() {
   const [toast, setToast] = useState<string>("");
 
   const activeUser = useMemo(
-    () => users.find((u) => u._id === activeUserId) || users[0] || null,
-    [users, activeUserId]
+    () => users.find((u) => u._id === activeUserId) || sessionUser || null,
+    [users, activeUserId, sessionUser]
   );
 
   const savedIds = useMemo(
@@ -160,8 +163,39 @@ export default function NafzoneApp() {
   );
 
   useEffect(() => {
-    loadAll();
-  }, [loadAll]);
+    let active = true;
+    fetch("/api/auth/me")
+      .then((r) => r.json())
+      .then((data) => {
+        if (!active) return;
+        if (data.authenticated && data.user) {
+          setSessionUser(data.user);
+          setActiveUserId(data.user._id);
+          setViewingProfileId(data.user._id);
+        }
+      })
+      .finally(() => {
+        if (active) setAuthChecking(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (activeUserId) {
+      loadAll(activeUserId);
+    }
+  }, [activeUserId, loadAll]);
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setSessionUser(null);
+    setActiveUserId("");
+    setViewingProfileId("");
+    setTab("beranda");
+    notify("Kamu telah keluar dari nafzone.");
+  };
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
@@ -454,6 +488,31 @@ export default function NafzoneApp() {
     );
   };
 
+  if (authChecking) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)]">
+        <div className="flex items-center gap-3 text-sm font-semibold text-[var(--text-muted)]">
+          <NafzoneLogo className="h-7 w-7 animate-pulse text-[var(--accent-primary)]" />
+          <span>Memuat nafzone...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!sessionUser) {
+    return (
+      <AuthScreen
+        onAuthenticated={(user) => {
+          setSessionUser(user);
+          setActiveUserId(user._id);
+          setViewingProfileId(user._id);
+          setLoading(true);
+          loadAll(user._id);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {toast && (
@@ -554,11 +613,11 @@ export default function NafzoneApp() {
             )}
 
             <button
-              onClick={() => setRegisterOpen(true)}
-              className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold text-[var(--accent-link)] hover:bg-[var(--bg-selected)]"
+              onClick={handleLogout}
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold text-red-500 hover:bg-red-500/10"
             >
-              <UserPlus className="h-4 w-4" />
-              <span>Daftar akun baru</span>
+              <LogOut className="h-4 w-4" />
+              <span>Keluar</span>
             </button>
 
             <button
@@ -862,12 +921,20 @@ export default function NafzoneApp() {
                       </p>
                     </div>
                   </button>
-                  <button
-                    onClick={() => setShowUserSwitcher((s) => !s)}
-                    className="text-xs font-bold text-[var(--text-primary)] hover:text-[var(--accent-link)]"
-                  >
-                    Ganti akun
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setShowUserSwitcher((s) => !s)}
+                      className="text-xs font-bold text-[var(--text-primary)] hover:text-[var(--accent-link)]"
+                    >
+                      Ganti
+                    </button>
+                    <button
+                      onClick={handleLogout}
+                      className="text-xs font-bold text-red-500 hover:underline"
+                    >
+                      Keluar
+                    </button>
+                  </div>
                 </div>
 
                 {showUserSwitcher && (

@@ -14,7 +14,9 @@ export async function GET(
     const db = await getDb();
     const userId = new ObjectId(id);
 
-    const user = await db.collection("users").findOne({ _id: userId });
+    const user = await db
+      .collection("users")
+      .findOne({ _id: userId }, { projection: { passwordHash: 0 } });
     if (!user) {
       return NextResponse.json({ error: "Pengguna tidak ditemukan" }, { status: 404 });
     }

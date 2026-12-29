@@ -1,5 +1,6 @@
 import { Db, ObjectId } from "mongodb";
 import { setupCollectionsAndIndexes } from "./db-operations";
+import { DEFAULT_DEMO_PASSWORD, hashPassword } from "./auth";
 
 const SAMPLE_USERS = [
   { username: "tari.studio", displayName: "Tari Utami", city: "Bandung", bio: "Desainer ruang & penikmat kopi pagi di Bandung.", isVerified: true },
@@ -108,15 +109,18 @@ export async function seedDatabase(db: Db) {
   ]);
 
   const now = Date.now();
+  const defaultHash = hashPassword(DEFAULT_DEMO_PASSWORD);
   const users = SAMPLE_USERS.map((u, i) => ({
     _id: new ObjectId(),
     username: u.username,
     displayName: u.displayName,
     email: `${u.username.replace(".", "_")}@nafzone.id`,
+    passwordHash: defaultHash,
     bio: u.bio,
     avatarUrl: `https://api.dicebear.com/9.x/notionists/svg?seed=${encodeURIComponent(u.username)}&backgroundColor=ddf5ef,e6f4f1,f5f5f2`,
     location: u.city,
     isVerified: u.isVerified,
+    savedPostIds: [],
     stats: { followersCount: 0, followingCount: 0, postsCount: 0 },
     createdAt: new Date(now - (45 - i) * 24 * 60 * 60 * 1000),
   }));

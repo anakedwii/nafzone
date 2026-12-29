@@ -7,8 +7,15 @@
  * - >= 100 follows (dibuat 120 follows + sinkronisasi followersCount & followingCount)
  * - >= 100 notifications (dibuat 120 notifications)
  */
+import crypto from "crypto";
 import { ObjectId } from "mongodb";
 import { connectDb } from "./_db.mjs";
+
+function hashDemoPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${derived}`;
+}
 
 export const SAMPLE_USERS = [
   { username: "tari.studio", displayName: "Tari Utami", city: "Bandung", bio: "Desainer ruang & penikmat kopi pagi di Bandung.", isVerified: true },
@@ -110,16 +117,19 @@ export async function runSeed(db) {
 
   const now = Date.now();
 
-  // 1. Insert 22 Users
+  // 1. Insert 22 Users (password default demo: nafzone123)
+  const demoPasswordHash = hashDemoPassword("nafzone123");
   const users = SAMPLE_USERS.map((u, i) => ({
     _id: new ObjectId(),
     username: u.username,
     displayName: u.displayName,
     email: `${u.username.replace(".", "_")}@nafzone.id`,
+    passwordHash: demoPasswordHash,
     bio: u.bio,
     avatarUrl: `https://api.dicebear.com/9.x/notionists/svg?seed=${encodeURIComponent(u.username)}&backgroundColor=ddf5ef,e6f4f1,f5f5f2`,
     location: u.city,
     isVerified: u.isVerified,
+    savedPostIds: [],
     stats: {
       followersCount: 0,
       followingCount: 0,
