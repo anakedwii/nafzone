@@ -5,7 +5,7 @@ import { uploadMediaToBucket } from "@/lib/storage";
 
 const STARTER_VIDEOS = [
   {
-    videoUrl: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    videoUrl: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
     posterUrl: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=800&q=80",
     caption: "Menikmati suasana pagi di Nusantara dengan cahaya hangat yang tenang. #nusantara #reels #bali",
     audioName: "Suara Asli · Alam Nusantara",
@@ -15,7 +15,7 @@ const STARTER_VIDEOS = [
     shares: 19,
   },
   {
-    videoUrl: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+    videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4",
     posterUrl: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&q=80",
     caption: "Perjalanan singkat akhir pekan menyusuri jalanan pegunungan. #jelajahindonesia #senja",
     audioName: "Akustik Senja · Lo-Fi Nusantara",
@@ -25,7 +25,7 @@ const STARTER_VIDEOS = [
     shares: 33,
   },
   {
-    videoUrl: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+    videoUrl: "https://samplelib.com/lib/preview/mp4/sample-10s.mp4",
     posterUrl: "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?w=800&q=80",
     caption: "Roadtrip santai bersama teman-teman kreator lokal! #kreatiflokal #ceritalokal",
     audioName: "Pesisir Selatan · Studio Mix",
@@ -35,7 +35,7 @@ const STARTER_VIDEOS = [
     shares: 12,
   },
   {
-    videoUrl: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+    videoUrl: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/friday.mp4",
     posterUrl: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=800&q=80",
     caption: "Behind the scenes sesi rekaman visual & seduh kopi manual pagi ini. #kopinusantara #bandung",
     audioName: "Kopi Pagi · Manual Brew Beats",
@@ -47,6 +47,20 @@ const STARTER_VIDEOS = [
 ];
 
 async function ensureStarterReels(db: Awaited<ReturnType<typeof getDb>>) {
+  // Auto-migrasi URL lama yang 403 (gtv-videos-bucket) ke video MP4 200 OK
+  const brokenReels = await db
+    .collection("reels")
+    .find({ videoUrl: { $regex: "gtv-videos-bucket" } })
+    .toArray();
+  for (let i = 0; i < brokenReels.length; i++) {
+    await db
+      .collection("reels")
+      .updateOne(
+        { _id: brokenReels[i]._id },
+        { $set: { videoUrl: STARTER_VIDEOS[i % STARTER_VIDEOS.length].videoUrl } }
+      );
+  }
+
   const count = await db.collection("reels").countDocuments();
   if (count > 0) return;
 
@@ -171,7 +185,7 @@ export async function POST(request: NextRequest) {
 
     let videoUrl =
       videoUrlInput ||
-      "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4";
+      "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
 
     if (file && file.size > 0) {
       if (file.size > 25 * 1024 * 1024) {

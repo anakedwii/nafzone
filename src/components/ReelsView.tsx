@@ -90,9 +90,13 @@ function ReelCard({
         ref={videoRef}
         src={reel.videoUrl}
         poster={reel.posterUrl}
+        autoPlay
+        preload="auto"
         loop
         playsInline
         muted={muted}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
         onClick={togglePlay}
         onDoubleClick={handleDoubleTap}
         className="h-full w-full cursor-pointer object-cover"

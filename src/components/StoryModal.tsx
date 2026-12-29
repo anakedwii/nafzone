@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -13,6 +13,8 @@ import {
   X,
 } from "lucide-react";
 import type { StoryDoc, UserDoc } from "@/types/nafzone";
+
+const STORY_DURATION_MS = 5500;
 
 export function StoryModal({
   viewingStories,
@@ -33,30 +35,67 @@ export function StoryModal({
 }) {
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [progress, setProgress] = useState(0);
+
+  // Swipe gesture state (Instagram-style drag to next/prev or swipe down to close)
+  const pointerStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+  const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+
+  // Create story fields
   const [caption, setCaption] = useState("");
   const [location, setLocation] = useState(activeUser?.location || "Bandung");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Reset slide index whenever viewingStories changes
   useEffect(() => {
     setIdx(0);
+    setProgress(0);
     setPaused(false);
+    setDragOffset({ x: 0, y: 0 });
   }, [viewingStories]);
 
-  // Auto-advance slides every 5s like Instagram Stories
+  // Smooth live progress bar (pauses while dragging or paused)
   useEffect(() => {
-    if (createMode || viewingStories.length === 0 || paused) return;
-    const timer = setTimeout(() => {
-      if (idx < viewingStories.length - 1) {
-        setIdx((i) => i + 1);
-      } else {
-        onClose();
+    if (createMode || viewingStories.length === 0 || paused || isDragging) return;
+    const stepMs = 50;
+    const increment = (stepMs / STORY_DURATION_MS) * 100;
+    const interval = setInterval(() => {
+      setProgress((prev) => {
+        if (prev + increment >= 100) {
+          if (idx < viewingStories.length - 1) {
+            setIdx((i) => i + 1);
+            return 0;
+          } else {
+            onClose();
+            return 100;
+          }
+        }
+        return prev + increment;
+      });
+    }, stepMs);
+    return () => clearInterval(interval);
+  }, [idx, paused, isDragging, createMode, viewingStories.length, onClose]);
+
+  useEffect(() => {
+    setProgress(0);
+  }, [idx]);
+
+  // Keyboard shortcuts (ArrowLeft, ArrowRight, Escape)
+  useEffect(() => {
+    if (createMode || viewingStories.length === 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") {
+        if (idx < viewingStories.length - 1) setIdx((i) => i + 1);
+        else onClose();
       }
-    }, 5500);
-    return () => clearTimeout(timer);
-  }, [idx, paused, createMode, viewingStories.length, onClose]);
+      if (e.key === "ArrowLeft") setIdx((i) => Math.max(0, i - 1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [createMode, viewingStories.length, idx, onClose]);
 
   if (!createMode && viewingStories.length === 0) return null;
 
@@ -159,6 +198,15 @@ export function StoryModal({
   const current = viewingStories[idx] || viewingStories[0];
   if (!current) return null;
 
+  const goNext = () => {
+    if (idx < viewingStories.length - 1) setIdx((i) => i + 1);
+    else onClose();
+  };
+
+  const goPrev = () => {
+    setIdx((i) => Math.max(0, i - 1));
+  };
+
   const handleDeleteCurrent = async () => {
     const res = await fetch(`/api/stories?id=${current._id}`, { method: "DELETE" });
     if (res.ok) {
@@ -171,24 +219,101 @@ export function StoryModal({
     }
   };
 
+  // Pointer/Touch gesture handlers (works on mobile touch & desktop mouse drag!)
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Abaikan jika klik pada tombol interaktif
+    if ((e.target as HTMLElement).closest("button")) return;
+    pointerStartRef.current = { x: e.clientX, y: e.clientY, time: Date.now() };
+    setIsDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pointerStartRef.current) return;
+    const dx = e.clientX - pointerStartRef.current.x;
+    const dy = e.clientY - pointerStartRef.current.y;
+    setDragOffset({ x: dx, y: Math.max(-40, dy) });
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pointerStartRef.current) return;
+    const start = pointerStartRef.current;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    const elapsed = Date.now() - start.time;
+
+    pointerStartRef.current = null;
+    setIsDragging(false);
+    setDragOffset({ x: 0, y: 0 });
+
+    // 1. Swipe Down untuk keluar (seperti Instagram)
+    if (dy > 85 && Math.abs(dy) > Math.abs(dx)) {
+      onClose();
+      return;
+    }
+
+    // 2. Swipe Left -> Next Story (atau keluar di slide terakhir)
+    if (dx < -55 && Math.abs(dx) > Math.abs(dy)) {
+      goNext();
+      return;
+    }
+
+    // 3. Swipe Right -> Previous Story
+    if (dx > 55 && Math.abs(dx) > Math.abs(dy)) {
+      goPrev();
+      return;
+    }
+
+    // 4. Tap singkat (< 250ms & gerak < 12px): kiri = prev, kanan = next
+    if (elapsed < 260 && Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const relX = (e.clientX - rect.left) / rect.width;
+      if (relX < 0.35) goPrev();
+      else goNext();
+    }
+  };
+
+  const backdropOpacity = Math.max(0.25, 0.92 - Math.max(0, dragOffset.y) / 380);
+  const scale = Math.max(0.86, 1 - Math.max(0, dragOffset.y) / 1400);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 sm:p-4 sm:backdrop-blur-sm">
-      <div className="relative h-[100dvh] w-full overflow-hidden bg-black shadow-2xl sm:h-[86vh] sm:max-h-[760px] sm:w-auto sm:aspect-[9/16] sm:rounded-3xl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center sm:p-4 sm:backdrop-blur-sm"
+      style={{ backgroundColor: `rgba(0, 0, 0, ${backdropOpacity})` }}
+    >
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={() => {
+          pointerStartRef.current = null;
+          setIsDragging(false);
+          setDragOffset({ x: 0, y: 0 });
+        }}
+        style={{
+          transform: `translate3d(${dragOffset.x * 0.45}px, ${Math.max(0, dragOffset.y)}px, 0) scale(${scale})`,
+          transition: isDragging ? "none" : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+          touchAction: "none",
+        }}
+        className="relative h-[100dvh] w-full select-none overflow-hidden bg-black shadow-2xl sm:h-[86vh] sm:max-h-[760px] sm:w-auto sm:aspect-[9/16] sm:rounded-3xl"
+      >
         <img
           src={current.mediaUrl}
           alt={current.caption}
-          className="h-full w-full object-cover"
+          draggable={false}
+          className="pointer-events-none h-full w-full object-cover"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/60" />
 
-        {/* Progress bars ONLY for this user's stories */}
+        {/* Live Animated Progress Bars */}
         <div className="absolute inset-x-3 top-3 z-20 flex gap-1.5">
           {viewingStories.map((s, i) => (
             <div key={s._id} className="h-1 flex-1 overflow-hidden rounded-full bg-white/30">
               <div
-                className={`h-full bg-teal-400 transition-all duration-300 ${
-                  i <= idx ? "w-full" : "w-0"
-                }`}
+                className="h-full bg-teal-400 transition-all duration-75"
+                style={{
+                  width: i < idx ? "100%" : i === idx ? `${progress}%` : "0%",
+                }}
               />
             </div>
           ))}
@@ -253,25 +378,10 @@ export function StoryModal({
           </div>
         </div>
 
-        {/* Tap zones for mobile Instagram-style slide navigation */}
-        <button
-          onClick={() => setIdx((i) => Math.max(0, i - 1))}
-          className="absolute inset-y-20 left-0 z-10 w-1/3 cursor-pointer"
-          aria-label="Sebelumnya"
-        />
-        <button
-          onClick={() => {
-            if (idx < viewingStories.length - 1) setIdx((i) => i + 1);
-            else onClose();
-          }}
-          className="absolute inset-y-20 right-0 z-10 w-1/3 cursor-pointer"
-          aria-label="Berikutnya"
-        />
-
         {/* Desktop arrows */}
         {idx > 0 && (
           <button
-            onClick={() => setIdx((i) => Math.max(0, i - 1))}
+            onClick={goPrev}
             className="absolute top-1/2 left-2.5 z-20 hidden -translate-y-1/2 rounded-full bg-black/45 p-2 text-white hover:bg-black/75 sm:block"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -279,16 +389,21 @@ export function StoryModal({
         )}
         {idx < viewingStories.length - 1 && (
           <button
-            onClick={() => setIdx((i) => Math.min(viewingStories.length - 1, i + 1))}
+            onClick={goNext}
             className="absolute top-1/2 right-2.5 z-20 hidden -translate-y-1/2 rounded-full bg-black/45 p-2 text-white hover:bg-black/75 sm:block"
           >
             <ChevronRight className="h-5 w-5" />
           </button>
         )}
 
-        {/* Caption */}
-        <div className="absolute inset-x-4 bottom-6 z-20 rounded-2xl bg-black/50 p-3.5 text-white backdrop-blur-xs">
-          <p className="text-xs leading-relaxed">{current.caption}</p>
+        {/* Caption & Gesture Hint */}
+        <div className="absolute inset-x-4 bottom-5 z-20 space-y-2">
+          <div className="rounded-2xl bg-black/50 p-3.5 text-white backdrop-blur-xs">
+            <p className="text-xs leading-relaxed">{current.caption}</p>
+          </div>
+          <p className="text-center text-[10px] text-white/60">
+            Geser kiri/kanan untuk lanjut · Geser ke bawah untuk keluar
+          </p>
         </div>
       </div>
     </div>
