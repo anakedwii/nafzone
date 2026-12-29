@@ -4,6 +4,7 @@ export interface UserDoc {
   displayName: string;
   email: string;
   bio: string;
+  website?: string;
   avatarUrl: string;
   location: string;
   isVerified: boolean;

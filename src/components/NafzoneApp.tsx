@@ -884,7 +884,13 @@ export default function NafzoneApp() {
               onToggleFollow={handleToggleFollow}
               onMessageUser={openDirectMessage}
               onSelectProfile={openProfile}
-              onProfileUpdated={() => loadAll(activeUser?._id)}
+              onProfileUpdated={(updatedUser) => {
+                if (updatedUser && String(updatedUser._id) === String(activeUser?._id)) {
+                  setSessionUser(updatedUser);
+                }
+                notify("Profil berhasil diperbarui!");
+                loadAll(activeUser?._id);
+              }}
               onOpenComments={openFullComments}
             />
           ) : (
