@@ -12,7 +12,39 @@ export interface UserDoc {
     followingCount: number;
     postsCount: number;
   };
+  savedPostIds?: string[];
   createdAt: string;
+}
+
+export interface StoryDoc {
+  _id: string;
+  authorId: string;
+  authorSnapshot: {
+    username: string;
+    displayName: string;
+    avatarUrl: string;
+  };
+  caption: string;
+  mediaUrl: string;
+  location: string;
+  createdAt: string;
+}
+
+export interface MessageDoc {
+  _id: string;
+  senderId: string;
+  receiverId: string;
+  text: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface ConversationItem {
+  peerId: string;
+  lastMessage: string;
+  lastAt: string;
+  unreadCount: number;
+  peer: UserDoc;
 }
 
 export interface EmbeddedComment {
